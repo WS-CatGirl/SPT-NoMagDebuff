@@ -24,6 +24,7 @@ public sealed class ModConfig
     [JsonPropertyName("dryRun")] public bool DryRun { get; set; } = false;
     [JsonPropertyName("clearLoadUnloadModifier")] public bool ClearLoadUnloadModifier { get; set; } = true;
     [JsonPropertyName("clearCheckTimeModifier")] public bool ClearCheckTimeModifier { get; set; } = true;
+    [JsonPropertyName("clearNegativeErgonomics")] public bool ClearNegativeErgonomics { get; set; } = false;
     [JsonPropertyName("writeReport")] public bool WriteReport { get; set; } = true;
     [JsonPropertyName("reportFile")] public string ReportFile { get; set; } = "report.json";
 }
@@ -38,10 +39,12 @@ public sealed class ModConfig
 ///   - TemplateTable.Items : Dictionary&lt;MongoId, TemplateItem&gt;
 ///   - TemplateItem.Parent : MongoId, TemplateItem.Properties : TemplateItemProperties
 ///   - TemplateItemProperties.LoadUnloadModifier / CheckTimeModifier : positive = slower, negative = faster
+///   - TemplateItemProperties.Ergonomics : negative = worse handling, positive = better handling
 ///   - /client/items serialises TemplateTable.Items live, so an in-memory change needs no cache rebuild.
 ///
-/// Only positive values of LoadUnloadModifier and CheckTimeModifier are zeroed.
-/// Negative values (speed buffs) and every other stat (Ergonomics, MalfunctionChance, ...) are left untouched.
+/// Only positive values of LoadUnloadModifier and CheckTimeModifier are zeroed, and negative Ergonomics on
+/// magazine templates can be zeroed when enabled. Negative load/check values (speed buffs) and every other
+/// stat (MalfunctionChance, ...) are left untouched, as are all non-magazine items.
 /// </summary>
 [Injectable(InjectionType.Singleton, OnLoadOrder.PostLoad)]
 public class NoMagDebuffMod : IOnLoad, IOnUpdate
@@ -127,6 +130,8 @@ public class NoMagDebuffMod : IOnLoad, IOnUpdate
         public double? LoadAfter;
         public double? CheckBefore;
         public double? CheckAfter;
+        public double? ErgoBefore;
+        public double? ErgoAfter;
     }
 
     private sealed class PassResult
@@ -137,8 +142,11 @@ public class NoMagDebuffMod : IOnLoad, IOnUpdate
         public int NewlyPatched;
         public int ChangedLoad;
         public int ChangedCheck;
+        public int ChangedErgo;
         public int RemainingLoadPositive;
         public int RemainingCheckPositive;
+        public int RemainingNegativeErgo;
+        public int PreservedPositiveErgo;
         public int PreservedLoadNegative;
         public int PreservedCheckNegative;
         public List<ChangedTemplate> Changed = [];
@@ -164,6 +172,12 @@ public class NoMagDebuffMod : IOnLoad, IOnUpdate
                 continue;
             }
 
+            // Skip abstract Node templates (including intermediate bases such as SpringDrivenCylinder).
+            if (string.Equals(item.Type, "Node", StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
             res.ItemsScanned++;
 
             if (!IsMagazineTemplate(pair.Key, items))
@@ -182,9 +196,11 @@ public class NoMagDebuffMod : IOnLoad, IOnUpdate
 
             var load = props.LoadUnloadModifier;
             var check = props.CheckTimeModifier;
+            var ergo = props.Ergonomics;
 
             var loadChanged = false;
             var checkChanged = false;
+            var ergoChanged = false;
 
             if (_config.ClearLoadUnloadModifier && load > 0)
             {
@@ -204,11 +220,21 @@ public class NoMagDebuffMod : IOnLoad, IOnUpdate
                 }
             }
 
-            if (loadChanged || checkChanged)
+            if (_config.ClearNegativeErgonomics && ergo < 0)
+            {
+                ergoChanged = true;
+                if (!_config.DryRun)
+                {
+                    props.Ergonomics = 0;
+                }
+            }
+
+            if (loadChanged || checkChanged || ergoChanged)
             {
                 res.NewlyPatched++;
                 if (loadChanged) res.ChangedLoad++;
                 if (checkChanged) res.ChangedCheck++;
+                if (ergoChanged) res.ChangedErgo++;
 
                 res.Changed.Add(new ChangedTemplate
                 {
@@ -218,15 +244,20 @@ public class NoMagDebuffMod : IOnLoad, IOnUpdate
                     LoadBefore = load,
                     LoadAfter = loadChanged && !_config.DryRun ? 0 : load,
                     CheckBefore = check,
-                    CheckAfter = checkChanged && !_config.DryRun ? 0 : check
+                    CheckAfter = checkChanged && !_config.DryRun ? 0 : check,
+                    ErgoBefore = ergo,
+                    ErgoAfter = ergoChanged && !_config.DryRun ? 0 : ergo
                 });
             }
 
             var loadAfter = props.LoadUnloadModifier ?? 0;
             var checkAfter = props.CheckTimeModifier ?? 0;
+            var ergoAfter = props.Ergonomics ?? 0;
 
             if (loadAfter > 0) res.RemainingLoadPositive++;
             if (checkAfter > 0) res.RemainingCheckPositive++;
+            if (ergoAfter < 0) res.RemainingNegativeErgo++;
+            if (ergoAfter > 0) res.PreservedPositiveErgo++;
             if (loadAfter < 0) res.PreservedLoadNegative++;
             if (checkAfter < 0) res.PreservedCheckNegative++;
         }
@@ -235,12 +266,12 @@ public class NoMagDebuffMod : IOnLoad, IOnUpdate
         {
             _initialPassDone = true;
             _logger.Info(
-                $"[NoMagDebuff] pass '{label}': scanned={res.ItemsScanned} magazines={res.MagazineTemplates} patched={res.NewlyPatched} (load={res.ChangedLoad} check={res.ChangedCheck}) remainingPositive=(load={res.RemainingLoadPositive} check={res.RemainingCheckPositive}) preservedNegative=(load={res.PreservedLoadNegative} check={res.PreservedCheckNegative}) dryRun={_config.DryRun}",
+                $"[NoMagDebuff] pass '{label}': scanned={res.ItemsScanned} magazines={res.MagazineTemplates} patched={res.NewlyPatched} (load={res.ChangedLoad} check={res.ChangedCheck} ergo={res.ChangedErgo}) remainingPositive=(load={res.RemainingLoadPositive} check={res.RemainingCheckPositive}) remainingNegativeErgo={res.RemainingNegativeErgo} preservedPositiveErgo={res.PreservedPositiveErgo} preservedNegative=(load={res.PreservedLoadNegative} check={res.PreservedCheckNegative}) dryRun={_config.DryRun}",
                 null);
         }
         else if (res.NewlyPatched > 0)
         {
-            _logger.Info($"[NoMagDebuff] pass '{label}': +{res.NewlyPatched} patched (load={res.ChangedLoad} check={res.ChangedCheck})", null);
+            _logger.Info($"[NoMagDebuff] pass '{label}': +{res.NewlyPatched} patched (load={res.ChangedLoad} check={res.ChangedCheck} ergo={res.ChangedErgo})", null);
         }
 
         return res;
@@ -310,8 +341,11 @@ public class NoMagDebuffMod : IOnLoad, IOnUpdate
                 patched = res.NewlyPatched,
                 changedLoadUnload = res.ChangedLoad,
                 changedCheckTime = res.ChangedCheck,
+                changedNegativeErgonomics = res.ChangedErgo,
                 remainingPositiveLoadUnload = res.RemainingLoadPositive,
                 remainingPositiveCheckTime = res.RemainingCheckPositive,
+                remainingNegativeErgonomics = res.RemainingNegativeErgo,
+                preservedPositiveErgonomics = res.PreservedPositiveErgo,
                 preservedNegativeLoadUnload = res.PreservedLoadNegative,
                 preservedNegativeCheckTime = res.PreservedCheckNegative,
                 changed = res.Changed.Select(c => new
@@ -322,7 +356,9 @@ public class NoMagDebuffMod : IOnLoad, IOnUpdate
                     loadBefore = c.LoadBefore,
                     loadAfter = c.LoadAfter,
                     checkBefore = c.CheckBefore,
-                    checkAfter = c.CheckAfter
+                    checkAfter = c.CheckAfter,
+                    ergoBefore = c.ErgoBefore,
+                    ergoAfter = c.ErgoAfter
                 }).ToList()
             };
 
@@ -391,7 +427,7 @@ public class NoMagDebuffMetadata : IModMetadata
     public string Name { get; init; } = "No Magazine Debuff";
     public string Author { get; init; } = "白丝小猫娘 <whitesocks_crs@outlook.com>";
     public List<string> Contributors { get; init; } = [];
-    public SemanticVersioning.Version Version { get; init; } = SemanticVersioning.Version.Parse("0.1.0");
+    public SemanticVersioning.Version Version { get; init; } = SemanticVersioning.Version.Parse("0.2.0");
     public SemanticVersioning.Range SptVersion { get; init; } = new("~4.1.0");
     public bool HasPrepatcher { get; init; }
     public List<string> Incompatibilities { get; init; } = [];

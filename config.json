@@ -3,6 +3,7 @@
   "dryRun": false,
   "clearLoadUnloadModifier": true,
   "clearCheckTimeModifier": true,
+  "clearNegativeErgonomics": false,
   "writeReport": true,
   "reportFile": "report.json"
 }
