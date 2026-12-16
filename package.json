@@ -1,0 +1,10 @@
+{
+  "name": "No Magazine Debuff",
+  "author": "白丝小猫娘 <whitesocks_crs@outlook.com>",
+  "license": "MIT",
+  "version": "0.1.0",
+  "sptVersion": "~4.1.0",
+  "modGuid": "com.work.nomagdebuff",
+  "description": "去掉所有弹匣的装填/检查速度负面修正：仅将正的 LoadUnloadModifier 与 CheckTimeModifier 清零，保留负数加速加成与其他属性。",
+  "url": "https://github.com/WS-CatGirl/SPT-NoMagDebuff"
+}

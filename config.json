@@ -1,0 +1,8 @@
+{
+  "enabled": true,
+  "dryRun": false,
+  "clearLoadUnloadModifier": true,
+  "clearCheckTimeModifier": true,
+  "writeReport": true,
+  "reportFile": "report.json"
+}
