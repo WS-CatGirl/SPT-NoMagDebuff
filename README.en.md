@@ -214,5 +214,5 @@ MIT, see `LICENSE`.
 
 - No secrets, `.env`, logs or build outputs are committed; `bin/`, `obj/`, `report.json`, `dry-report.json` are ignored by `.gitignore`
 - Repository: https://github.com/WS-CatGirl/SPT-NoMagDebuff
-- Author: 白丝小猫娘 <whitesocks_crs@outlook.com>
+- Author: WS-CatGirl (路边一只萝莉控芙芙) <whitesocks_crs@outlook.com>
 - Version: `0.2.0`, SPT `~4.1.0` (developed and verified on 4.1.6, game 0.16.9.5)

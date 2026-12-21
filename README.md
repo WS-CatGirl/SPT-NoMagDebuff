@@ -222,5 +222,5 @@ MIT，见 `LICENSE`。
 
 - 仓库里没有任何密钥、`.env`、日志或构建产物；`bin/`、`obj/`、`report.json`、`dry-report.json` 由 `.gitignore` 过滤
 - 仓库地址：https://github.com/WS-CatGirl/SPT-NoMagDebuff
-- 作者：白丝小猫娘 <whitesocks_crs@outlook.com>
+- 作者：WS-CatGirl（路边一只萝莉控芙芙） <whitesocks_crs@outlook.com>
 - 当前版本：`0.2.0`，适配 SPT `~4.1.0`（开发与验证版本 4.1.6，游戏 0.16.9.5）
