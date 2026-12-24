@@ -32,7 +32,7 @@ public sealed class ModConfig
 /// <summary>
 /// Server side "remove magazine debuffs".
 ///
-/// Contract verified against SPTarkov.Server.Core.dll and Assembly-CSharp.dll (SPT 4.1.6 / EFT 0.16.9):
+/// Server contract verified against SPTarkov.Server.Core.dll (SPT 5.0.0 / EFT 1.3.5.1):
 ///   - SPTarkov.Server.Core.DI.IOnLoad   -> Task OnLoadAsync(CancellationToken)
 ///   - SPTarkov.Server.Core.DI.IOnUpdate -> Task&lt;bool&gt; OnUpdateAsync(long, CancellationToken)
 ///   - [Injectable(InjectionType.Singleton, OnLoadOrder.PostLoad)]
@@ -41,6 +41,9 @@ public sealed class ModConfig
 ///   - TemplateItemProperties.LoadUnloadModifier / CheckTimeModifier : positive = slower, negative = faster
 ///   - TemplateItemProperties.Ergonomics : negative = worse handling, positive = better handling
 ///   - /client/items serialises TemplateTable.Items live, so an in-memory change needs no cache rebuild.
+///
+/// The 5.0 client is IL2CPP with encrypted metadata, so the client-side load/check formula could not be
+/// statically re-verified; the server template fields keep the same names and semantics as in 4.1.6.
 ///
 /// Only positive values of LoadUnloadModifier and CheckTimeModifier are zeroed, and negative Ergonomics on
 /// magazine templates can be zeroed when enabled. Negative load/check values (speed buffs) and every other
@@ -51,7 +54,7 @@ public class NoMagDebuffMod : IOnLoad, IOnUpdate
 {
     private const int MaxAncestorDepth = 24;
 
-    // Magazine base templates (EFT 0.16.9):
+    // Magazine base templates (EFT 1.3.5.1):
     //   5448bc234bdc2d3c308b4569 = Magazine
     //   610720f290b75a49ff2e5e25 = CylinderMagazine
     private static readonly string[] MagazineBases =
@@ -418,7 +421,7 @@ public class NoMagDebuffMod : IOnLoad, IOnUpdate
 }
 
 /// <summary>
-/// SPT 4.1.6 does not read package.json: ModLoader looks for the single IModMetadata implementation in the
+/// SPT 5.0.0 does not read package.json: ModLoader looks for the single IModMetadata implementation in the
 /// assembly, instantiates it with Activator.CreateInstance and validates ModGuid/Name/Author/License.
 /// </summary>
 public class NoMagDebuffMetadata : IModMetadata
@@ -427,8 +430,8 @@ public class NoMagDebuffMetadata : IModMetadata
     public string Name { get; init; } = "No Magazine Debuff";
     public string Author { get; init; } = "WS-CatGirl（路边一只萝莉控芙芙）<whitesocks_crs@outlook.com>";
     public List<string> Contributors { get; init; } = [];
-    public SemanticVersioning.Version Version { get; init; } = SemanticVersioning.Version.Parse("0.2.0");
-    public SemanticVersioning.Range SptVersion { get; init; } = new("~4.1.0");
+    public SemanticVersioning.Version Version { get; init; } = SemanticVersioning.Version.Parse("0.3.0");
+    public SemanticVersioning.Range SptVersion { get; init; } = new("~5.0.0");
     public bool HasPrepatcher { get; init; }
     public List<string> Incompatibilities { get; init; } = [];
     public Dictionary<string, SemanticVersioning.Range> ModDependencies { get; init; } = [];

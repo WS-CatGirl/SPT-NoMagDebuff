@@ -1,4 +1,4 @@
-# No Magazine Debuff（服务端 mod，SPT 4.1.6）
+# No Magazine Debuff（服务端 mod，SPT 5.0.0）
 
 [English](README.en.md) | **简体中文**
 
@@ -18,19 +18,19 @@
 | `LoadUnloadModifier` | 装弹 / 卸弹耗时修正，正数 = 变慢 | 当 `clearLoadUnloadModifier=true` 时，`> 0` 改为 `0` |
 | `CheckTimeModifier` | 检查弹匣耗时修正，正数 = 变慢 | 当 `clearCheckTimeModifier=true` 时，`> 0` 改为 `0` |
 | `Ergonomics`（弹匣） | 弹匣人机工效修正 | 当 `clearNegativeErgonomics=true` 时，仅弹匣的 `< 0` 改为 `0` |
-| `Ergonomics`（正值） | 弹匣正人机工效加成（最高 `+7`） | ❌ 保留 |
+| `Ergonomics`（正值） | 弹匣正人机工效加成（最高 `+5`） | ❌ 保留 |
 | **负值修正**（`LoadUnloadModifier` / `CheckTimeModifier`） | 加速类正面 buff（如检查速度 `-35`、`-50`） | ❌ 保留 |
 | `MalfunctionChance`、`CheckOverride`、容量、弹药类型等 | 其它弹匣属性 | ❌ 不动 |
 | 非弹匣物品 | 武器、枪口、消音器、瞄具、握把、弹药等 | ❌ 永远不动 |
 
 判定方式：沿 `TemplateItem.Parent` 祖先链上溯，命中 `Magazine`（`5448bc234bdc2d3c308b4569`）或 `CylinderMagazine`（`610720f290b75a49ff2e5e25`）即算弹匣，包括 mod 添加的克隆模板，不依赖名字。因此**即使开启 `clearNegativeErgonomics`，也只影响弹匣**，非弹匣配件上的负人机工效全部保持原样。
 
-SPT 4.1.6 数据实测（`items.json`）：
+SPT 5.0.0 数据实测（`items.json`）：
 
-- 224 个具体弹匣：`Ergonomics < 0` 共 **184** 个（最低 `-30`），`== 0` 7 个，`> 0` 33 个（最高 `+7`）
-- 带正 `LoadUnloadModifier` / `CheckTimeModifier` 的弹匣共 39 个，且全部包含在那 184 个负人机工效弹匣中
-- 非弹匣物品中有 **661** 个带负人机工效（枪口、消音器、瞄具等），**一个都不会被碰到**
-- 全量去除版命中的弹匣为 **184** 个（去重后；其中 39 个同时清掉装填/检查时间正值）
+- 235 个具体弹匣：`Ergonomics < 0` 共 **182** 个（最低 `-30`），`== 0` 10 个，`> 0` 43 个（最高 `+5`）
+- 带正 `LoadUnloadModifier` / `CheckTimeModifier` 的弹匣共 52 个，且全部包含在那 182 个负人机工效弹匣中
+- 非弹匣物品中有 **836** 个带负人机工效（枪口、消音器、瞄具等），**一个都不会被碰到**
+- 全量去除版命中的弹匣为 **182** 个（去重后；其中 52 个同时清掉装填/检查时间正值）
 
 所有改动都在服务端内存里，**不写** `items.json`，重启服务端即恢复原样。
 
@@ -75,11 +75,13 @@ SPT 4.1.6 数据实测（`items.json`）：
    <SPT根目录>\SPT_Runtime\user\mods\NoMagDebuff\
    ```
 
-   目录里至少需要：`NoMagDebuff.dll`、`config.json`。`package.json` 可一并放入（人类可读元数据，SPT 4.1.6 不读取它）。
+   目录里至少需要：`NoMagDebuff.dll`、`config.json`。`package.json` 可一并放入（人类可读元数据，SPT 5.0.0 不读取它）。
 
-2. 重启 SPT 服务端。**必须重启服务端**——模组只在服务端启动时执行。
+2. 如果是全新安装的 SPT 5.0，`SPT_Runtime\user\` 可能还没生成：服务端首次启动会自动创建 `user\mods\`，也可以手动创建 `SPT_Runtime\user\mods\NoMagDebuff\` 后再放入文件。
 
-3. 客户端重新登录一次（重建模板缓存），改动即生效。
+3. 重启 SPT 服务端。**必须重启服务端**——模组只在服务端启动时执行。
+
+4. 客户端重新登录一次（重建模板缓存），改动即生效。
 
 > 只有 `NoMagDebuff.dll` 会被加载：SPT 会把 mod 目录下**所有** dll 当 mod 加载，别把依赖 dll 丢进去。
 
@@ -112,13 +114,13 @@ SPT 4.1.6 数据实测（`items.json`）：
 默认配置（去压弹 Debuff）的日志示例：
 
 ```text
-[NoMagDebuff] pass 'OnLoad': scanned=4553 magazines=224 patched=39 (load=31 check=34 ergo=0) remainingPositive=(load=0 check=0) remainingNegativeErgo=184 preservedPositiveErgo=33 preservedNegative=(load=64 check=46) dryRun=False
+[NoMagDebuff] pass 'OnLoad': scanned=5902 magazines=235 patched=52 (load=49 check=46 ergo=0) remainingPositive=(load=0 check=0) remainingNegativeErgo=182 preservedPositiveErgo=43 preservedNegative=(load=66 check=79) dryRun=False
 ```
 
 全量去除版的日志示例：
 
 ```text
-[NoMagDebuff] pass 'OnLoad': scanned=4553 magazines=224 patched=184 (load=31 check=34 ergo=184) remainingPositive=(load=0 check=0) remainingNegativeErgo=0 preservedPositiveErgo=33 preservedNegative=(load=64 check=46) dryRun=False
+[NoMagDebuff] pass 'OnLoad': scanned=5902 magazines=235 patched=182 (load=49 check=46 ergo=182) remainingPositive=(load=0 check=0) remainingNegativeErgo=0 preservedPositiveErgo=43 preservedNegative=(load=66 check=79) dryRun=False
 ```
 
 | 字段 | 含义 |
@@ -131,7 +133,7 @@ SPT 4.1.6 数据实测（`items.json`）：
 | `ergo` | 其中因 `Ergonomics < 0` 被清零的弹匣模板数（开关关闭时为 `0`） |
 | `remainingPositive` | 本轮结束后仍带正数装填/检查修正的弹匣数（开启对应开关时正常应为 `0 / 0`） |
 | `remainingNegativeErgo` | 本轮结束后仍带负人机工效的弹匣数（开启 `clearNegativeErgonomics` 后应为 `0`） |
-| `preservedPositiveErgo` | 保留正人机工效的弹匣数（原版数据为 33） |
+| `preservedPositiveErgo` | 保留正人机工效的弹匣数（原版数据为 43） |
 | `preservedNegative` | 保留负值（装填/检查加速 buff）的弹匣数 |
 | `dryRun` | 是否为演练模式 |
 
@@ -159,17 +161,17 @@ SPT 4.1.6 数据实测（`items.json`）：
 
 ## 从源码使用（不提供 Release 二进制包）
 
-**本仓库不提供 Release / 二进制包，也不把构建产物入库；版本以 Git Tag 标记（当前 `v0.2.0`，`v0.1.0` 保留）。** 想用就直接拿源码，自己构建：
+**本仓库不提供 Release / 二进制包，也不把构建产物入库；版本以 Git Tag 标记（当前源码版本 `0.3.0`；历史 Tag：`v0.2.0`、`v0.1.0`）。** 想用就直接拿源码，自己构建：
 
 ```bash
 git clone https://github.com/WS-CatGirl/SPT-NoMagDebuff.git
 cd SPT-NoMagDebuff
 
 # 默认在仓库同级目录找 SPT_Runtime；也可以显式指定
-dotnet build -c Release -p:SptDir="D:\SPT\SPT_Runtime"
+dotnet build -c Release -p:SptDir="E:\Escape From Takov\SPT_Runtime"
 ```
 
-产物在 `bin\Release\`：`NoMagDebuff.dll` + `config.json` + `package.json` + `README.md` + `README.en.md` + `LICENSE`，整个目录放进 `SPT_Runtime\user\mods\` 即可。
+产物在 `bin\Release\`：`NoMagDebuff.dll` + `config.json` + `package.json` + `README.md` + `README.en.md` + `LICENSE`，整个目录放进 `SPT_Runtime\user\mods\NoMagDebuff\` 即可。
 
 需要 .NET 10 SDK（`TargetFramework=net10.0`）。
 
@@ -185,11 +187,12 @@ dotnet build -c Release -p:SptDir="D:\SPT\SPT_Runtime"
   - `ClearCheckTimeModifier && CheckTimeModifier > 0` → 置 `0`
   - `ClearNegativeErgonomics && Ergonomics < 0` → 置 `0`（仅弹匣；正值与 `null` 保持不变）
 - 复查：`IOnUpdate` 前 10 个 tick 重新扫描，防止其它模组在之后改写模板
-- 模组元数据：`NoMagDebuffMetadata : IModMetadata` 硬编码在 C# 里（SPT 4.1.6 不读取 `package.json` 做加载）
+- 模组元数据：`NoMagDebuffMetadata : IModMetadata` 硬编码在 C# 里（SPT 5.0.0 不读取 `package.json` 做加载）
 
 ## 兼容性
 
-- SPT 4.1.x（开发与验证版本 4.1.6，游戏 0.16.9.5）
+- SPT 5.0.x（按 5.0.0 服务端程序集编译验证，对应游戏 1.3.5.1）；4.1.x 及更早版本不再声明支持，旧版请使用对应历史版本（`v0.2.0` 及以前）
+- 5.0 客户端为 IL2CPP 且元数据已加密，本模组只改写服务端模板字段；客户端压弹/检查/人机工效的实际逻辑无法静态核验，需进游戏实测确认（服务端数据中的字段名与含义与 4.1.6 保持一致）
 - 若其它 mod 通过补丁直接修改客户端/服务端的弹匣装填、检查或人机工效逻辑（而不是模板字段），本模组不会与之对抗；本模组只处理模板里的三个修正字段
 - 若其它 mod 在 `PostLoad` 之后才注入模板，本模组会在前 10 个更新 tick 内复查并处理
 - 与本模组同时修改弹匣模板的 mod 同时启用时，以最后写入的值为准；排查时看各自日志与 `report.json`
@@ -200,7 +203,7 @@ dotnet build -c Release -p:SptDir="D:\SPT\SPT_Runtime"
 A：不会。装填/检查只清零正数，负值（加速 buff）原样保留；人机工效只清零弹匣的负值，正值加成原样保留。日志里的 `preservedNegative` 与 `preservedPositiveErgo` 就是保留的数量。
 
 **Q：开启 `clearNegativeErgonomics` 后会不会动到枪口、消音器、瞄具的负人机工效？**
-A：不会。主循环先做弹匣祖先链判定，非弹匣模板直接跳过。SPT 4.1.6 中那 661 个带负人机工效的非弹匣物品不会被改动。
+A：不会。主循环先做弹匣祖先链判定，非弹匣模板直接跳过。SPT 5.0.0 中那 836 个带负人机工效的非弹匣物品不会被改动。
 
 **Q：为什么改了 `config.json` 没反应？**
 A：改完必须**重启服务端**；客户端若已登录，还需要重新登录一次才会重新拉 `/client/items`。
@@ -223,4 +226,4 @@ MIT，见 `LICENSE`。
 - 仓库里没有任何密钥、`.env`、日志或构建产物；`bin/`、`obj/`、`report.json`、`dry-report.json` 由 `.gitignore` 过滤
 - 仓库地址：https://github.com/WS-CatGirl/SPT-NoMagDebuff
 - 作者：WS-CatGirl（路边一只萝莉控芙芙） <whitesocks_crs@outlook.com>
-- 当前版本：`0.2.0`，适配 SPT `~4.1.0`（开发与验证版本 4.1.6，游戏 0.16.9.5）
+- 当前版本：`0.3.0`，适配 SPT `~5.0.0`（针对 5.0.0 服务端构建，对应游戏 1.3.5.1）

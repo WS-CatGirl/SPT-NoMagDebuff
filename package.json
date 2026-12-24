@@ -2,8 +2,8 @@
   "name": "No Magazine Debuff",
   "author": "WS-CatGirl（路边一只萝莉控芙芙） <whitesocks_crs@outlook.com>",
   "license": "MIT",
-  "version": "0.2.0",
-  "sptVersion": "~4.1.0",
+  "version": "0.3.0",
+  "sptVersion": "~5.0.0",
   "modGuid": "com.work.nomagdebuff",
   "description": "按配置去掉弹匣负面修正：支持清零正的 LoadUnloadModifier / CheckTimeModifier，以及清零弹匣的负 Ergonomics（其他配件不动），可组合为去压弹 Debuff、去负人机工效与全量去除版。",
   "url": "https://github.com/WS-CatGirl/SPT-NoMagDebuff"
