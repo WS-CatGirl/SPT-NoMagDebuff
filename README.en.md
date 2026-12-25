@@ -1,4 +1,4 @@
-# No Magazine Debuff (server-side mod, SPT 4.1.6)
+# No Magazine Debuff (server-side mod, SPT 5.0.0)
 
 **English** | [简体中文](README.md)
 
@@ -18,19 +18,19 @@ On server startup it rewrites fields in the in-memory item template table; only 
 | `LoadUnloadModifier` | load / unload time modifier, positive = slower | when `clearLoadUnloadModifier=true`, values `> 0` become `0` |
 | `CheckTimeModifier` | magazine check time modifier, positive = slower | when `clearCheckTimeModifier=true`, values `> 0` become `0` |
 | `Ergonomics` (magazines) | magazine ergonomics modifier | when `clearNegativeErgonomics=true`, only magazine values `< 0` become `0` |
-| `Ergonomics` (positive) | positive magazine ergonomics bonus (up to `+7`) | ❌ kept |
+| `Ergonomics` (positive) | positive magazine ergonomics bonus (up to `+5`) | ❌ kept |
 | **Negative values** (`LoadUnloadModifier` / `CheckTimeModifier`) | speed buffs (e.g. check time `-35`, `-50`) | ❌ kept |
 | `MalfunctionChance`, `CheckOverride`, capacity, ammo type, … | all other magazine stats | ❌ untouched |
 | Non-magazine items | weapons, muzzles, suppressors, scopes, grips, ammo, … | ❌ never touched |
 
 Detection walks the `TemplateItem.Parent` ancestor chain up to `Magazine` (`5448bc234bdc2d3c308b4569`) or `CylinderMagazine` (`610720f290b75a49ff2e5e25`), so mod-added clones are covered too and names are irrelevant. Therefore **even with `clearNegativeErgonomics` enabled, only magazines are affected**; every non-magazine attachment keeps its negative ergonomics unchanged.
 
-Measured on SPT 4.1.6 data (`items.json`):
+Measured on SPT 5.0.0 data (`items.json`):
 
-- 224 concrete magazines: `Ergonomics < 0` on **184** (lowest `-30`), `== 0` on 7, `> 0` on 33 (highest `+7`)
-- 39 magazines carry positive `LoadUnloadModifier` / `CheckTimeModifier`, and all 39 are among those 184 negative-ergonomics magazines
-- **661** non-magazine items have negative ergonomics (muzzles, suppressors, scopes, …); **none of them are touched**
-- The full removal mode changes **184** magazines (deduplicated; 39 of them also have load/check time zeroed)
+- 235 concrete magazines: `Ergonomics < 0` on **182** (lowest `-30`), `== 0` on 10, `> 0` on 43 (highest `+5`)
+- 52 magazines carry positive `LoadUnloadModifier` / `CheckTimeModifier`, and all 52 are among those 182 negative-ergonomics magazines
+- **836** non-magazine items have negative ergonomics (muzzles, suppressors, scopes, …); **none of them are touched**
+- The full removal mode changes **182** magazines (deduplicated; 52 of them also have load/check time zeroed)
 
 Everything happens in server memory; `items.json` is **never written**, and restarting the server fully reverts it.
 
@@ -75,11 +75,13 @@ The server patches the table at `PostLoad`; the client fetches the same data (in
    <SPT root>\SPT_Runtime\user\mods\NoMagDebuff\
    ```
 
-   At minimum: `NoMagDebuff.dll`, `config.json`. `package.json` may be included (human-readable metadata; SPT 4.1.6 does not read it for loading).
+   At minimum: `NoMagDebuff.dll`, `config.json`. `package.json` may be included (human-readable metadata; SPT 5.0.0 does not read it for loading).
 
-2. Restart the SPT server — the mod only runs on server startup.
+2. On a fresh SPT 5.0 install, `SPT_Runtime\user\` may not exist yet: the server creates `user\mods\` on startup, or you can create `SPT_Runtime\user\mods\NoMagDebuff\` manually before dropping the files in.
 
-3. Re-login once on the client (template cache rebuild) for the change to take effect.
+3. Restart the SPT server — the mod only runs on server startup.
+
+4. Re-login once on the client (template cache rebuild) for the change to take effect.
 
 > Only `NoMagDebuff.dll` is loaded: SPT treats **every** dll in a mod folder as a mod, so never drop dependency dlls in there.
 
@@ -112,13 +114,13 @@ The server patches the table at `PostLoad`; the client fetches the same data (in
 Default config (load/unload debuff removal):
 
 ```text
-[NoMagDebuff] pass 'OnLoad': scanned=4553 magazines=224 patched=39 (load=31 check=34 ergo=0) remainingPositive=(load=0 check=0) remainingNegativeErgo=184 preservedPositiveErgo=33 preservedNegative=(load=64 check=46) dryRun=False
+[NoMagDebuff] pass 'OnLoad': scanned=5902 magazines=235 patched=52 (load=49 check=46 ergo=0) remainingPositive=(load=0 check=0) remainingNegativeErgo=182 preservedPositiveErgo=43 preservedNegative=(load=66 check=79) dryRun=False
 ```
 
 Full removal mode:
 
 ```text
-[NoMagDebuff] pass 'OnLoad': scanned=4553 magazines=224 patched=184 (load=31 check=34 ergo=184) remainingPositive=(load=0 check=0) remainingNegativeErgo=0 preservedPositiveErgo=33 preservedNegative=(load=64 check=46) dryRun=False
+[NoMagDebuff] pass 'OnLoad': scanned=5902 magazines=235 patched=182 (load=49 check=46 ergo=182) remainingPositive=(load=0 check=0) remainingNegativeErgo=0 preservedPositiveErgo=43 preservedNegative=(load=66 check=79) dryRun=False
 ```
 
 | Field | Meaning |
@@ -131,7 +133,7 @@ Full removal mode:
 | `ergo` | magazine templates zeroed because `Ergonomics < 0` (`0` when the switch is off) |
 | `remainingPositive` | magazines still carrying a positive load/check modifier after the pass (normally `0 / 0` when the switch is on) |
 | `remainingNegativeErgo` | magazines still carrying negative ergonomics after the pass (`0` when `clearNegativeErgonomics` is on) |
-| `preservedPositiveErgo` | magazines whose positive ergonomics bonus was kept (33 in vanilla data) |
+| `preservedPositiveErgo` | magazines whose positive ergonomics bonus was kept (43 in vanilla data) |
 | `preservedNegative` | magazines whose negative load/check buffs were kept |
 | `dryRun` | whether the pass was a dry run |
 
@@ -159,17 +161,17 @@ Check it first when a magazine still feels slow.
 
 ## Build from source (no release binaries)
 
-**This repository publishes no Release binaries and commits no build outputs; versions are marked with Git tags (current `v0.2.0`, `v0.1.0` kept).** Grab the source and build it:
+**This repository publishes no Release binaries and commits no build outputs; versions are marked with Git tags (current source version `0.3.0`; historical tags `v0.2.0`, `v0.1.0`).** Grab the source and build it:
 
 ```bash
 git clone https://github.com/WS-CatGirl/SPT-NoMagDebuff.git
 cd SPT-NoMagDebuff
 
 # looks for SPT_Runtime next to the repo by default; override with -p:SptDir
-dotnet build -c Release -p:SptDir="D:\SPT\SPT_Runtime"
+dotnet build -c Release -p:SptDir="E:\Escape From Takov\SPT_Runtime"
 ```
 
-Output in `bin\Release\`: `NoMagDebuff.dll` + `config.json` + `package.json` + `README.md` + `README.en.md` + `LICENSE`; drop the folder into `SPT_Runtime\user\mods\`.
+Output in `bin\Release\`: `NoMagDebuff.dll` + `config.json` + `package.json` + `README.md` + `README.en.md` + `LICENSE`; drop the folder into `SPT_Runtime\user\mods\NoMagDebuff\`.
 
 Requires the .NET 10 SDK (`TargetFramework=net10.0`).
 
@@ -183,11 +185,12 @@ Requires the .NET 10 SDK (`TargetFramework=net10.0`).
   - `ClearCheckTimeModifier && CheckTimeModifier > 0` → set to `0`
   - `ClearNegativeErgonomics && Ergonomics < 0` → set to `0` (magazines only; positive values and `null` stay untouched)
 - Re-check: the first 10 `IOnUpdate` ticks rescan the table in case other mods rewrite it later
-- Mod metadata: `NoMagDebuffMetadata : IModMetadata` hardcoded in C# (SPT 4.1.6 does not read `package.json` for loading)
+- Mod metadata: `NoMagDebuffMetadata : IModMetadata` hardcoded in C# (SPT 5.0.0 does not read `package.json` for loading)
 
 ## Compatibility
 
-- SPT 4.1.x (developed and verified on 4.1.6, game 0.16.9.5)
+- SPT 5.0.x (built against the 5.0.0 server assemblies, game 1.3.5.1); 4.1.x and earlier are no longer claimed as supported, use the matching historical version (up to `v0.2.0`)
+- The 5.0 client is IL2CPP with encrypted metadata; this mod only rewrites server template fields, and the client-side load/check/ergonomics logic could not be statically re-verified and must be confirmed in game (server field names and meanings match 4.1.6)
 - If another mod patches magazine load/check/ergonomics logic directly (instead of template fields), this mod does not fight it; only three template fields are handled
 - If another mod injects templates after `PostLoad`, the first 10 update ticks re-check and process them
 - When another mod edits the same template fields, the last write wins; check each mod's log and `report.json`
@@ -196,7 +199,7 @@ Requires the .NET 10 SDK (`TargetFramework=net10.0`).
 
 **Will magazines that were already faster get slower?** No. Load/check only zeroes positive values, keeping negative (speed buff) values; ergonomics only zeroes negative magazine values, keeping positive bonuses. `preservedNegative` and `preservedPositiveErgo` in the log count them.
 
-**With `clearNegativeErgonomics` on, will my muzzle, suppressor or scope lose their negative ergonomics?** No. The main loop checks the magazine ancestor chain first and skips non-magazine templates. The 661 non-magazine items with negative ergonomics in SPT 4.1.6 are not modified.
+**With `clearNegativeErgonomics` on, will my muzzle, suppressor or scope lose their negative ergonomics?** No. The main loop checks the magazine ancestor chain first and skips non-magazine templates. The 836 non-magazine items with negative ergonomics in SPT 5.0.0 are not modified.
 
 **I changed `config.json` and nothing happened.** Restart the server, and re-login on the client so it re-fetches `/client/items`.
 
@@ -215,4 +218,4 @@ MIT, see `LICENSE`.
 - No secrets, `.env`, logs or build outputs are committed; `bin/`, `obj/`, `report.json`, `dry-report.json` are ignored by `.gitignore`
 - Repository: https://github.com/WS-CatGirl/SPT-NoMagDebuff
 - Author: WS-CatGirl (路边一只萝莉控芙芙) <whitesocks_crs@outlook.com>
-- Version: `0.2.0`, SPT `~4.1.0` (developed and verified on 4.1.6, game 0.16.9.5)
+- Version: `0.3.0`, SPT `~5.0.0` (built for the 5.0.0 server, game 1.3.5.1)
